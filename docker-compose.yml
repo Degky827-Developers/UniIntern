@@ -19,8 +19,14 @@ services:
     image: redis:7
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   minio:
+    # TODO(infra): pin to a specific verified release tag once Docker Hub access is available
     image: pgsty/minio:latest
     command: server /data --console-address ":9001"
     environment:
