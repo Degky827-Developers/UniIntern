@@ -1,0 +1,24 @@
+[project]
+name = "uniintern-common"
+version = "0.1.0"
+description = "Shared security, error handling, and event utilities for UniIntern services."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "pyjwt",
+    "pydantic-settings",
+    "redis",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "httpx",
+]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["uniintern_common*"]
