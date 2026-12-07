@@ -1,0 +1,157 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  minio:
+    image: pgsty/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - miniodata:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  mailhog:
+    image: mailhog/mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.service
+      args:
+        SERVICE: auth-service
+    env_file: .env
+    environment:
+      DATABASE_NAME: auth_db
+      SERVICE_NAME: auth-service
+    volumes:
+      - ./services/auth-service/app:/app/app
+      - ./libs/common/uniintern_common:/libs/common/uniintern_common
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8001:8000"
+
+  academic-service:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.service
+      args:
+        SERVICE: academic-service
+    env_file: .env
+    environment:
+      DATABASE_NAME: academic_db
+      SERVICE_NAME: academic-service
+    volumes:
+      - ./services/academic-service/app:/app/app
+      - ./libs/common/uniintern_common:/libs/common/uniintern_common
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8002:8000"
+
+  placement-service:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.service
+      args:
+        SERVICE: placement-service
+    env_file: .env
+    environment:
+      DATABASE_NAME: placement_db
+      SERVICE_NAME: placement-service
+    volumes:
+      - ./services/placement-service/app:/app/app
+      - ./libs/common/uniintern_common:/libs/common/uniintern_common
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8003:8000"
+
+  internship-service:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.service
+      args:
+        SERVICE: internship-service
+    env_file: .env
+    environment:
+      DATABASE_NAME: internship_db
+      SERVICE_NAME: internship-service
+    volumes:
+      - ./services/internship-service/app:/app/app
+      - ./libs/common/uniintern_common:/libs/common/uniintern_common
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8004:8000"
+
+  finance-service:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.service
+      args:
+        SERVICE: finance-service
+    env_file: .env
+    environment:
+      DATABASE_NAME: finance_db
+      SERVICE_NAME: finance-service
+    volumes:
+      - ./services/finance-service/app:/app/app
+      - ./libs/common/uniintern_common:/libs/common/uniintern_common
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8005:8000"
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.service
+      args:
+        SERVICE: notification-service
+    env_file: .env
+    environment:
+      DATABASE_NAME: notification_db
+      SERVICE_NAME: notification-service
+    volumes:
+      - ./services/notification-service/app:/app/app
+      - ./libs/common/uniintern_common:/libs/common/uniintern_common
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8006:8000"
+
+volumes:
+  pgdata:
+  miniodata:
