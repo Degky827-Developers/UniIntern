@@ -20,13 +20,14 @@ class Role(str, Enum):
     system_admin = "system_admin"
 
 
+_VALID_ROLES = {r.value for r in Role}
 bearer = HTTPBearer(auto_error=False)
 
 
 def _get_jwt_secret() -> str:
     secret = os.getenv("JWT_SECRET")
     if not secret:
-        raise RuntimeError("JWT_SECRET environment variable is not set")
+        raise RuntimeError("JWT_SECRET is not set")
     return secret
 
 
@@ -42,11 +43,12 @@ def get_current_user(
         )
 
     secret = _get_jwt_secret()
+    algorithm = os.getenv("JWT_ALGORITHM", "HS256")
     try:
         payload: dict[str, Any] = jwt.decode(
             cred.credentials,
             secret,
-            algorithms=[os.getenv("JWT_ALGORITHM", "HS256")],
+            algorithms=[algorithm],
             options={"require": ["exp", "sub", "role"]},
         )
     except jwt.PyJWTError:
@@ -55,6 +57,10 @@ def get_current_user(
             detail="Invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    if payload.get("role") not in _VALID_ROLES:
+        raise HTTPException(status_code=403, detail="Not allowed for this role")
+
     return payload
 
 

@@ -8,10 +8,21 @@ import redis
 
 STREAM_NAME = "events"
 
+_client: redis.Redis | None = None
+
 
 def _get_redis() -> redis.Redis:
-    url = os.getenv("REDIS_URL", "redis://redis:6379/0")
-    return redis.Redis.from_url(url, decode_responses=True)
+    """Return a lazily initialized, cached Redis client."""
+    global _client
+    if _client is None:
+        url = os.getenv("REDIS_URL", "redis://redis:6379/0")
+        _client = redis.Redis.from_url(
+            url,
+            decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=5,
+        )
+    return _client
 
 
 def publish(event_type: str, payload: dict[str, Any]) -> str:
@@ -35,7 +46,10 @@ def consume(
     block_ms: int = 5000,
     count: int = 10,
 ) -> Iterator[tuple[str, str, dict[str, Any], float]]:
-    """Yield (message_id, event_type, payload, ts) from the Redis stream consumer group."""
+    """Yield (message_id, event_type, payload, ts) from the Redis stream consumer group.
+
+    Acknowledges each message only after the consumer finishes processing it.
+    """
     client = _get_redis()
     try:
         client.xgroup_create(STREAM_NAME, group, id="0", mkstream=True)
