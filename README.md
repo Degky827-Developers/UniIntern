@@ -30,10 +30,42 @@ docker compose up -d --build
 | `internship-service` (Swagger) | http://localhost:8004/docs | `internship_db` |
 | `finance-service` (Swagger) | http://localhost:8005/docs | `finance_db` |
 | `notification-service` (Swagger) | http://localhost:8006/docs | `notification_db` |
+| `frontend` (React + Nginx) | http://localhost:8080 | — |
 | Mailhog UI | http://localhost:8025 | — |
 | MinIO Console | http://localhost:9001 | — |
 
-Every service also exposes `GET /health` returning `{"status": "ok", "service": "<service-name>"}`.
+Every backend service also exposes `GET /health` returning `{"status": "ok", "service": "<service-name>", "database": "ok"}`.
+
+## Folder Structure
+
+```text
+UniIntern/
+├── docs/              # Architecture, contracts, and project documentation
+├── frontend/          # React + TypeScript + Vite web application
+├── infra/             # Shared Dockerfiles and Postgres init scripts
+├── libs/common/       # Shared Python package (JWT security, error handlers, Redis events)
+├── services/          # FastAPI microservices (auth, academic, placement, internship, finance, notification)
+├── docker-compose.yml # Full stack orchestration
+└── ruff.toml          # Shared Python linter configuration
+```
+
+## Running Tests & Linting
+
+### Backend (Python)
+
+```bash
+.venv/Scripts/python.exe -m pytest libs/common/tests services/auth-service/tests
+.venv/Scripts/python.exe -m ruff check libs services
+```
+
+### Frontend (React + TypeScript)
+
+```bash
+cd frontend
+npm install
+npm run lint
+npm run build
+```
 
 ## Creating a New Service from the Template
 

@@ -158,6 +158,17 @@ services:
     ports:
       - "8006:8000"
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8001}
+    ports:
+      - "8080:80"
+    depends_on:
+      - auth-service
+
 volumes:
   pgdata:
   miniodata:
