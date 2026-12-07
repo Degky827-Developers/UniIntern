@@ -51,12 +51,12 @@ def get_current_user(
             algorithms=[algorithm],
             options={"require": ["exp", "sub", "role"]},
         )
-    except jwt.PyJWTError:
+    except jwt.PyJWTError as exc:
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
-        )
+        ) from exc
 
     if payload.get("role") not in _VALID_ROLES:
         raise HTTPException(status_code=403, detail="Not allowed for this role")
