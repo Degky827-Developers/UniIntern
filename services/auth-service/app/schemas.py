@@ -88,3 +88,24 @@ class LoginUserResponse(BaseModel):
 class LoginResponse(BaseModel):
     user: LoginUserResponse
     authenticated: bool = True
+
+
+class ResendVerificationRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "email": "student@example.com",
+            }
+        }
+    )
+
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        return str(value).strip().lower()
+
+
+class VerificationTokenRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=512)
