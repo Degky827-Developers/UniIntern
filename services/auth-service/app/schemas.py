@@ -70,7 +70,7 @@ class RegisterRequest(BaseModel):
 class RegisteredUserResponse(BaseModel):
     id: UUID
     email: EmailStr
-    display_name: str = Field(alias="fullName", description="Trimmed name supplied at registration.")
+    full_name: str = Field(description="Trimmed name supplied at registration.")
     role: str = Field(description="Role assigned to this account.")
     email_verified: bool = Field(description="Whether the email address has been confirmed.")
 
@@ -107,6 +107,23 @@ class LoginUserResponse(RegisteredUserResponse):
 class LoginResponse(BaseModel):
     user: LoginUserResponse
     authenticated: Literal[True]
+    access_token: str
+    refresh_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+
+
+class RefreshRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={"example": {"refresh_token": "replace-with-refresh-token"}}
+    )
+
+    refresh_token: str = Field(
+        min_length=1,
+        max_length=512,
+        description="Opaque refresh token returned by login or refresh.",
+        json_schema_extra={"writeOnly": True},
+    )
 
 
 class ResendVerificationRequest(BaseModel):

@@ -9,6 +9,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 class Role(str, Enum):
     student = "student"
+    university = "university"
+    company = "company"
+    admin = "Admin"
     company_rep = "company_rep"
     company_supervisor = "company_supervisor"
     coordinator = "coordinator"

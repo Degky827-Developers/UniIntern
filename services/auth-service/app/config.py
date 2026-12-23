@@ -27,6 +27,13 @@ class Settings(BaseSettings):
         default="http://localhost:8001/verify-email",
         validation_alias="EMAIL_VERIFICATION_BASE_URL",
     )
+    jwt_secret: str = Field(validation_alias="JWT_SECRET")
+    jwt_algorithm: str = Field(default="HS256", validation_alias="JWT_ALGORITHM")
+    jwt_expire_minutes: int = Field(default=30, validation_alias="JWT_EXPIRE_MINUTES")
+    refresh_token_expire_days: int = Field(
+        default=30,
+        validation_alias="REFRESH_TOKEN_EXPIRE_DAYS",
+    )
 
     @property
     def cors_origins_list(self) -> list[str]:

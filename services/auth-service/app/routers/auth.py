@@ -3,26 +3,30 @@ import os
 import secrets
 import smtplib
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 import bcrypt
+import jwt
 import redis
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from uniintern_common.security import get_current_user
 
 from ..api_docs import USER_EXAMPLE, error_response, json_response, validation_error
 from ..config import settings
 from ..database import get_db
-from ..models import EmailVerificationToken, User
+from ..models import EmailVerificationToken, RefreshToken, User
 from ..schemas import (
     TOKEN_EXAMPLE,
     LoginRequest,
     LoginResponse,
     RegisteredUserResponse,
     RegisterRequest,
+    RefreshRequest,
     ResendVerificationRequest,
     ResendVerificationResponse,
     UserRole,
@@ -46,6 +50,48 @@ def _utcnow() -> datetime:
 
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _create_access_token(user: User) -> str:
+    now = _utcnow()
+    payload = {
+        "sub": str(user.id),
+        "role": user.role,
+        "iat": int(now.timestamp()),
+        "exp": int(
+            (now + timedelta(minutes=settings.jwt_expire_minutes)).timestamp()
+        ),
+        "type": "access",
+    }
+    return jwt.encode(
+        payload,
+        settings.jwt_secret,
+        algorithm=settings.jwt_algorithm,
+    )
+
+
+def _create_refresh_token(db: Session, user: User) -> str:
+    token = secrets.token_urlsafe(32)
+    record = RefreshToken(
+        user_id=user.id,
+        token_hash=_token_hash(token),
+        expires_at=_utcnow()
+        + timedelta(days=settings.refresh_token_expire_days),
+    )
+    db.add(record)
+    db.flush()
+    return token
+
+
+def _auth_tokens(db: Session, user: User) -> dict[str, object]:
+    refresh_token = _create_refresh_token(db, user)
+    access_token = _create_access_token(user)
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+        "expires_in": settings.jwt_expire_minutes * 60,
+    }
 
 
 def _get_redis() -> redis.Redis:
@@ -182,7 +228,7 @@ def register(
     return {
         "id": str(user.id),
         "email": user.email,
-        "fullName": user.full_name,
+        "full_name": user.full_name,
         "role": user.role,
         "email_verified": user.email_verified,
     }
@@ -194,8 +240,8 @@ def register(
     description=(
         "**Public.** Submit the registered email and password for an active account. "
         "The email must be verified.\n\n"
-        "Success returns `authenticated` and the user profile. "
-        "This operation issues no access or refresh tokens."
+        "Success returns `authenticated`, the user profile, an access JWT, and an opaque "
+        "refresh token."
     ),
     responses={
         200: json_response(
@@ -246,16 +292,110 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             detail="Email address is not verified",
         )
 
+    tokens = _auth_tokens(db, user)
+    db.commit()
+
     return {
         "user": {
             "id": str(user.id),
             "email": user.email,
             "full_name": user.full_name,
-            "fullName": user.full_name,
             "role": user.role,
             "email_verified": user.email_verified,
         },
         "authenticated": True,
+        **tokens,
+    }
+
+
+@router.post(
+    "/refresh",
+    summary="Renew authentication tokens",
+    description=(
+        "Submit an active refresh token. A successful refresh revokes the submitted "
+        "token and returns a new access JWT and refresh token."
+    ),
+)
+def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
+    record = db.scalar(
+        select(RefreshToken).where(
+            RefreshToken.token_hash == _token_hash(payload.refresh_token)
+        )
+    )
+    now = _utcnow()
+    expires_at = record.expires_at if record is not None else None
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    if record is None or record.revoked or expires_at is None or expires_at <= now:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired refresh token",
+        )
+
+    user = db.get(User, record.user_id)
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired refresh token",
+        )
+
+    record.revoked = True
+    tokens = _auth_tokens(db, user)
+    db.commit()
+
+    return {
+        "user": {
+            "id": str(user.id),
+            "email": user.email,
+            "full_name": user.full_name,
+            "role": user.role,
+            "email_verified": user.email_verified,
+        },
+        "authenticated": True,
+        **tokens,
+    }
+
+
+@router.post(
+    "/logout",
+    summary="Revoke a refresh token",
+)
+def logout(
+    payload: RefreshRequest,
+    user_payload: dict[str, object] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    authenticated_user_id = uuid.UUID(str(user_payload["sub"]))
+    record = db.scalar(
+        select(RefreshToken).where(
+            RefreshToken.token_hash == _token_hash(payload.refresh_token)
+        )
+    )
+    if record is not None and record.user_id == authenticated_user_id:
+        record.revoked = True
+        db.commit()
+    return {"logged_out": True}
+
+
+@router.get(
+    "/me",
+    summary="Get the authenticated user",
+)
+def me(
+    payload: dict[str, object] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = uuid.UUID(str(payload["sub"]))
+    user = db.get(User, user_id)
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=401, detail="User account is not available")
+    return {
+        "id": str(user.id),
+        "email": user.email,
+        "full_name": user.full_name,
+        "role": user.role,
+        "email_verified": user.email_verified,
     }
 
 
