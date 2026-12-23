@@ -7,15 +7,13 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, mo
 
 class UserRole(str, Enum):
     STUDENT = "student"
-    UNIVERSITY = "university"
-    COMPANY = "company"
-    ADMIN = "Admin"
+    COMPANY_REP = "company_rep"
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema, handler):
         # Public registration choices only. Schema metadata does not enforce authorization.
         schema = handler.resolve_ref_schema(handler(core_schema))
-        schema["enum"] = [cls.STUDENT.value, cls.UNIVERSITY.value, cls.COMPANY.value]
+        schema["enum"] = [cls.STUDENT.value, cls.COMPANY_REP.value]
         return schema
 
 

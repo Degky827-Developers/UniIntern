@@ -34,6 +34,14 @@ class Settings(BaseSettings):
         default=30,
         validation_alias="REFRESH_TOKEN_EXPIRE_DAYS",
     )
+    seed_admin_email: str | None = Field(
+        default=None,
+        validation_alias="SEED_ADMIN_EMAIL",
+    )
+    seed_admin_password: str | None = Field(
+        default=None,
+        validation_alias="SEED_ADMIN_PASSWORD",
+    )
 
     @property
     def cors_origins_list(self) -> list[str]:

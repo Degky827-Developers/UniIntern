@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from uniintern_common.security import get_current_user
+from uniintern_common.security import Role, get_current_user, require_role
 
 from ..api_docs import USER_EXAMPLE, error_response, json_response, validation_error
 from ..config import settings
@@ -396,6 +396,31 @@ def me(
         "full_name": user.full_name,
         "role": user.role,
         "email_verified": user.email_verified,
+    }
+
+
+@router.get(
+    "/admin/users",
+    summary="List registered users",
+)
+def list_users(
+    current_user: dict[str, object] = Depends(require_role(Role.system_admin)),
+    db: Session = Depends(get_db),
+):
+    users = db.scalars(select(User).order_by(User.created_at.desc())).all()
+    return {
+        "items": [
+            {
+                "id": str(user.id),
+                "email": user.email,
+                "full_name": user.full_name,
+                "role": user.role,
+                "is_active": user.is_active,
+                "email_verified": user.email_verified,
+            }
+            for user in users
+        ],
+        "total": len(users),
     }
 
 
