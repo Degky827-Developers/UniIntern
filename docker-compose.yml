@@ -56,6 +56,8 @@ services:
       SERVICE_NAME: auth-service
     volumes:
       - ./services/auth-service/app:/app/app
+      - ./services/auth-service/alembic:/app/alembic
+      - ./services/auth-service/alembic.ini:/app/alembic.ini
       - ./libs/common/uniintern_common:/libs/common/uniintern_common
     depends_on:
       postgres:
