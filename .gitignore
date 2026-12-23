@@ -26,4 +26,4 @@ miniodata/
 .idea/
 .DS_Store
 Thumbs.db
-services/auth-service/requirements.txt
+
