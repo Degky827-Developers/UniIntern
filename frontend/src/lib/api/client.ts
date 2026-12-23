@@ -46,9 +46,9 @@ export function normalizeApiError(error: unknown): ApiError {
       if (Array.isArray(data.detail)) {
         const fieldErrors = extractFieldErrors(data.detail);
         return {
-          status,
+          code: status,
           message: 'Validation failed',
-          fieldErrors: Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined,
+          field_errors: Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined,
         };
       }
 
@@ -57,36 +57,37 @@ export function normalizeApiError(error: unknown): ApiError {
         typeof data.error.message === 'string' &&
         data.error.message.trim()
       ) {
-        return { status, message: data.error.message };
+        const code = typeof data.error.code === 'number' ? data.error.code : status;
+        return { code, message: data.error.message };
       }
 
       if (typeof data.detail === 'string' && data.detail.trim()) {
-        return { status, message: data.detail };
+        return { code: status, message: data.detail };
       }
 
       if (typeof data.message === 'string' && data.message.trim()) {
-        return { status, message: data.message };
+        return { code: status, message: data.message };
       }
     }
 
     if (status === 0) {
       return {
-        status: 0,
+        code: 0,
         message: 'Network error. Check your connection and try again.',
       };
     }
 
     return {
-      status,
+      code: status,
       message: error.message || `Request failed with status ${status}`,
     };
   }
 
   if (error instanceof Error) {
-    return { status: 0, message: error.message };
+    return { code: 0, message: error.message };
   }
 
-  return { status: 0, message: 'An unexpected error occurred.' };
+  return { code: 0, message: 'An unexpected error occurred.' };
 }
 
 export const apiClient = axios.create({
@@ -110,7 +111,7 @@ apiClient.interceptors.response.use(
   (error: unknown) => {
     const normalized = normalizeApiError(error);
 
-    if (normalized.status === 401) {
+    if (normalized.code === 401) {
       sessionStore.clear();
       if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
         window.location.assign('/login');

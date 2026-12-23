@@ -17,7 +17,7 @@ export function ApiCheckPage() {
       await login({ email: 'student@uniintern.edu', password: 'demo-password' });
     } catch (err) {
       const apiError = err as ApiError;
-      setError(`${apiError.status}: ${apiError.message}`);
+      setError(`${apiError.code}: ${apiError.message}`);
     } finally {
       setLoading(false);
     }
@@ -31,7 +31,7 @@ export function ApiCheckPage() {
       setMeResult(data);
     } catch (err) {
       const apiError = err as ApiError;
-      setError(`${apiError.status}: ${apiError.message}`);
+      setError(`${apiError.code}: ${apiError.message}`);
     } finally {
       setLoading(false);
     }
@@ -43,7 +43,7 @@ export function ApiCheckPage() {
       await apiClient.get('/auth/force-401');
     } catch (err) {
       const apiError = err as ApiError;
-      setError(`${apiError.status}: ${apiError.message}`);
+      setError(`${apiError.code}: ${apiError.message}`);
     }
   }
 
@@ -110,7 +110,7 @@ export function ApiCheckPage() {
             </div>
             <div className="flex justify-between gap-2">
               <dt className="text-slate-500">User</dt>
-              <dd className="font-medium text-slate-900">{user ? user.fullName : 'None'}</dd>
+              <dd className="font-medium text-slate-900">{user ? user.full_name : 'None'}</dd>
             </div>
             <div className="flex justify-between gap-2">
               <dt className="text-slate-500">Email</dt>
@@ -133,7 +133,7 @@ export function ApiCheckPage() {
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Name</dt>
-                <dd className="font-medium text-slate-900">{meResult.fullName}</dd>
+                <dd className="font-medium text-slate-900">{meResult.full_name}</dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Role</dt>

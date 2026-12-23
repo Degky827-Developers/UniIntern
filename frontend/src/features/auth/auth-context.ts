@@ -4,7 +4,7 @@ import type { AuthSession, LoginCredentials, Role, User } from '@/types';
 export interface AuthContextValue {
   user: User | null;
   role: Role | null;
-  accessToken: string | null;
+  access_token: string | null;
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthSession>;
   logout: () => void;

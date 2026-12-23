@@ -145,3 +145,22 @@ Valid payment lifecycle statuses in `finance-service`:
 - `Reconciliation required`
 
 > **Important:** `eligible` and `paid` are separate concepts. `Paid` specifically means a reconciled bank result has been confirmed, not merely that the student is eligible or that a transfer was initiated.
+
+---
+
+## 6. Source of Truth & Role List
+
+The backend (`libs/common/uniintern_common/security.py` and this document) is the single source of truth for all API contracts, field casing (`snake_case`), pagination (`page`, `size`), error envelopes, and role names. Frontend TypeScript types in `frontend/src/types/index.ts` must mirror these definitions.
+
+Final 10 roles:
+
+1. `student`
+2. `company_rep`
+3. `company_supervisor`
+4. `coordinator`
+5. `faculty_approver`
+6. `academic_advisor`
+7. `evaluator`
+8. `finance_officer`
+9. `financial_approver`
+10. `system_admin`

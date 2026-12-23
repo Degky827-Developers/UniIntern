@@ -26,7 +26,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const { data } = await apiClient.post<LoginResponse>('/auth/login', credentials);
       const nextSession: AuthSession = {
         user: data.user,
-        accessToken: data.accessToken,
+        access_token: data.access_token,
       };
       setSession(nextSession);
       return nextSession;
@@ -38,8 +38,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     () => ({
       user: session?.user ?? null,
       role: session?.user.role ?? null,
-      accessToken: session?.accessToken ?? null,
-      isAuthenticated: Boolean(session?.accessToken && session?.user),
+      access_token: session?.access_token ?? null,
+      isAuthenticated: Boolean(session?.access_token && session?.user),
       login,
       logout,
       setSession,

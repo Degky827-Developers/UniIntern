@@ -34,6 +34,6 @@ export const sessionStore = {
   },
 
   getAccessToken(): string | null {
-    return this.get()?.accessToken ?? null;
+    return this.get()?.access_token ?? null;
   },
 };

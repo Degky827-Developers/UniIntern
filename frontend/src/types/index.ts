@@ -4,15 +4,16 @@ export type Role =
   | 'company_supervisor'
   | 'coordinator'
   | 'faculty_approver'
-  | 'advisor'
+  | 'academic_advisor'
+  | 'evaluator'
   | 'finance_officer'
   | 'financial_approver'
-  | 'admin';
+  | 'system_admin';
 
 export interface User {
   id: string;
   email: string;
-  fullName: string;
+  full_name: string;
   role: Role;
 }
 
@@ -20,18 +21,18 @@ export interface Paginated<T> {
   items: T[];
   total: number;
   page: number;
-  pageSize: number;
+  size: number;
 }
 
 export interface ApiError {
-  status: number;
+  code: number;
   message: string;
-  fieldErrors?: Record<string, string[]>;
+  field_errors?: Record<string, string[]>;
 }
 
 export interface AuthSession {
   user: User;
-  accessToken: string;
+  access_token: string;
 }
 
 export interface LoginCredentials {
@@ -41,5 +42,5 @@ export interface LoginCredentials {
 
 export interface LoginResponse {
   user: User;
-  accessToken: string;
+  access_token: string;
 }
