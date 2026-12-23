@@ -22,7 +22,7 @@ Every authenticated request carries a Bearer token signed with `JWT_SECRET` (`HS
 | `role` | string | One of `uniintern_common.security.Role` |
 | `exp` | integer | Expiration timestamp (Unix epoch seconds, UTC) |
 
-Allowed roles: `student`, `company_rep`, `company_supervisor`, `coordinator`, `faculty_approver`, `academic_advisor`, `evaluator`, `finance_officer`, `financial_approver`, `system_admin`.
+Allowed registration roles: `student`, `university`, `company`, `Admin`. The default role is `student`.
 
 ---
 
