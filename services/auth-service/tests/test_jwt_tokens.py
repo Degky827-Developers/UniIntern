@@ -17,6 +17,7 @@ if str(SERVICE_ROOT) not in sys.path:
 
 from app.models import RefreshToken, User  # noqa: E402
 from app.routers.auth import _create_access_token, _token_hash  # noqa: E402
+from app.config import settings  # noqa: E402
 
 
 def test_access_token_contains_contract_claims():
@@ -31,7 +32,7 @@ def test_access_token_contains_contract_claims():
     token = _create_access_token(user)
     payload = jwt.decode(
         token,
-        "test-jwt-secret",
+        settings.jwt_secret,
         algorithms=["HS256"],
     )
 

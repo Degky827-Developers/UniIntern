@@ -10,4 +10,3 @@ email-validator
 redis
 pytest
 PyJWT
-sss

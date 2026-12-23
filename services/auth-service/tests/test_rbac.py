@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 os.environ.setdefault("POSTGRES_USER", "uniintern")
 os.environ.setdefault("POSTGRES_PASSWORD", "test_password")
 os.environ.setdefault("DATABASE_NAME", "test_db")
-os.environ.setdefault("JWT_SECRET", "phase6-test-secret")
-os.environ.setdefault("JWT_ALGORITHM", "HS256")
+os.environ["JWT_SECRET"] = "phase6-test-secret"
+os.environ["JWT_ALGORITHM"] = "HS256"
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
 if str(SERVICE_ROOT) not in sys.path:

@@ -26,6 +26,15 @@ class FakeLoginSession:
     def scalar(self, statement):
         return self.user
 
+    def add(self, item):
+        return None
+
+    def flush(self):
+        return None
+
+    def commit(self):
+        return None
+
 
 def make_user(*, password="Secure123", verified=True, active=True):
     return User(

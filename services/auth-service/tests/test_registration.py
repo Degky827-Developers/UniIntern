@@ -35,9 +35,26 @@ class FakeRegistrationSession:
     def commit(self):
         return None
 
+    def flush(self):
+        return None
+
     def refresh(self, user):
         if user.id is None:
             user.id = uuid.uuid4()
+
+    def scalars(self, statement):
+        return FakeRegistrationScalars([])
+
+    def rollback(self):
+        return None
+
+
+class FakeRegistrationScalars:
+    def __init__(self, items):
+        self.items = items
+
+    def all(self):
+        return self.items
 
 
 def test_registration_returns_user_and_hashes_password():

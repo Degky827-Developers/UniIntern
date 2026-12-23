@@ -25,8 +25,8 @@ def test_user_model_has_authentication_fields():
 
 
 def test_user_email_and_role_are_indexed_and_email_is_unique():
-    table = inspect(User).local_table
+    table = User.__table__
 
     assert table.c.email.unique
-    assert any(index.unique for index in table.c.email.indexes)
+    assert any(index.unique for index in table.indexes if "email" in index.columns)
     assert any(column.name == "role" for index in table.indexes for column in index.columns)
