@@ -5,3 +5,8 @@ psycopg[binary]
 alembic
 pydantic-settings
 httpx
+bcrypt
+email-validator
+redis
+pytest
+PyJWT

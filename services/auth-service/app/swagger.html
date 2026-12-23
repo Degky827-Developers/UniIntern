@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UniIntern Authentication API - Swagger UI</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+  <style>
+    .swagger-ui .auth-fields {
+      display: grid;
+      gap: 16px;
+      max-width: 480px;
+      padding: 16px 0;
+    }
+    .swagger-ui .auth-fields label {
+      display: grid;
+      gap: 6px;
+      font: 600 14px sans-serif;
+      color: #3b4151;
+    }
+    .swagger-ui .auth-fields :is(input, select) {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px solid #a5b8b0;
+      border-radius: 5px;
+      background-color: white;
+      font: 400 16px sans-serif;
+    }
+    .swagger-ui .auth-fields :focus-visible { outline: 2px solid #168458; }
+  </style>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    // Replace only the editor. Swagger still builds and executes application/json requests.
+    function inputFields() {
+      return {
+        wrapComponents: {
+          RequestBody: (Original, { React }) => {
+            const h = React.createElement;
+            return function RequestFields(props) {
+              const { requestBody, requestBodyValue, onChange, isExecute } = props;
+              const schema = requestBody.getIn(["content", "application/json", "schema"])?.toJS();
+              const fields = Object.entries(schema?.properties || {});
+              if (!fields.length || fields.some(([, field]) => field.type !== "string")) {
+                return h(Original, props);
+              }
+
+              const values = requestBodyValue ? JSON.parse(requestBodyValue) : {};
+              return h("div", { className: "auth-fields" }, fields.map(([name, field]) => {
+                const control = {
+                  name,
+                  disabled: !isExecute,
+                  required: schema.required?.includes(name),
+                  value: values[name] ?? "",
+                  onChange: event => onChange(JSON.stringify({ ...values, [name]: event.target.value })),
+                };
+                const input = field.enum
+                  ? h("select", control, [h("option", { key: "", value: "" }, ""),
+                      ...field.enum.map(value => h("option", { key: value, value }, value))])
+                  : h("input", {
+                      ...control,
+                      type: field.writeOnly ? "password" : field.format === "email" ? "email" : "text",
+                      minLength: field.minLength,
+                      maxLength: field.maxLength,
+                      autoComplete: "off",
+                    });
+                return h("label", { key: name }, field.title || name, input);
+              }));
+            };
+          },
+        },
+      };
+    }
+
+    SwaggerUIBundle({
+      url: "./openapi.json",
+      dom_id: "#swagger-ui",
+      deepLinking: true,
+      tryItOutEnabled: true,
+      defaultModelsExpandDepth: 0,
+      plugins: [inputFields],
+    });
+  </script>
+</body>
+</html>

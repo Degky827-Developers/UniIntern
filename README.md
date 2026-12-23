@@ -93,3 +93,4 @@ docker compose exec auth-service alembic upgrade head
 - Keep PRs small and focused on one service or shared contract.
 - Never commit `.env` or real secrets; `.env.example` holds placeholder values only.
 - See [`docs/contracts.md`](docs/contracts.md) for JWT claims, error format, Redis events, API conventions, and payment statuses.
+- See [`docs/auth-service.md`](docs/auth-service.md) for authentication setup, seeded admin configuration, token usage, and verification flows.

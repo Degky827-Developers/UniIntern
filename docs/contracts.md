@@ -22,7 +22,48 @@ Every authenticated request carries a Bearer token signed with `JWT_SECRET` (`HS
 | `role` | string | One of `uniintern_common.security.Role` |
 | `exp` | integer | Expiration timestamp (Unix epoch seconds, UTC) |
 
-Allowed roles: `student`, `company_rep`, `company_supervisor`, `coordinator`, `faculty_approver`, `academic_advisor`, `evaluator`, `finance_officer`, `financial_approver`, `system_admin`.
+Public registration roles: `student`, `company_rep`. The default role is `student`.
+
+Privileged and internal roles: `company_supervisor`, `coordinator`, `faculty_approver`, `academic_advisor`, `evaluator`, `finance_officer`, `financial_approver`, and `system_admin`. These roles must be assigned by an authorized administration workflow.
+
+---
+
+## Auth Service API
+
+The authentication service exposes its public and protected operations at `/api/v1/auth`.
+
+| Operation | Method | Path | Authentication |
+|---|---|---|---|
+| Register | `POST` | `/api/v1/auth/register` | Public |
+| Login | `POST` | `/api/v1/auth/login` | Public |
+| Refresh tokens | `POST` | `/api/v1/auth/refresh` | Refresh token |
+| Logout | `POST` | `/api/v1/auth/logout` | Bearer access token |
+| Current user | `GET` | `/api/v1/auth/me` | Bearer access token |
+| Admin user list | `GET` | `/api/v1/auth/admin/users` | `system_admin` Bearer access token |
+| Resend verification | `POST` | `/api/v1/auth/verify-email/resend` | Public; rate-limited |
+| Check verification | `GET` | `/api/v1/auth/verify-email` | Verification token |
+| Confirm verification | `POST` | `/api/v1/auth/verify-email` | Verification token |
+
+Login and refresh responses use snake_case fields:
+
+```json
+{
+  "access_token": "<JWT>",
+  "refresh_token": "<opaque-token>",
+  "token_type": "bearer",
+  "expires_in": 1800
+}
+```
+
+Send access JWTs to protected endpoints with:
+
+```http
+Authorization: Bearer <JWT>
+```
+
+Refresh tokens are opaque, stored as SHA-256 hashes, rotated after use, and revoked on logout.
+
+Full setup and testing details are in [`docs/auth-service.md`](auth-service.md).
 
 ---
 
