@@ -1,18 +1,22 @@
 import bcrypt
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import User
-from ..schemas import RegisterRequest
+from ..schemas import RegisterRequest, UserRole
 
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+def register(
+    payload: RegisterRequest,
+    role: UserRole = Query(default=UserRole.STUDENT),
+    db: Session = Depends(get_db),
+):
     email = payload.email
     existing = db.scalar(select(User).where(User.email == email))
     if existing is not None:
@@ -30,7 +34,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         email=email,
         full_name=payload.resolved_full_name,
         password_hash=password_hash,
-        role=payload.role.value,
+        role=role.value,
     )
     db.add(user)
 
@@ -47,7 +51,6 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     return {
         "id": str(user.id),
         "email": user.email,
-        "full_name": user.full_name,
         "fullName": user.full_name,
         "role": user.role,
         "email_verified": user.email_verified,

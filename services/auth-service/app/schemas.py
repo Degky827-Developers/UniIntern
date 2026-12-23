@@ -19,7 +19,6 @@ class RegisterRequest(BaseModel):
                 "email": "student@example.com",
                 "password": "Secure123",
                 "full_name": "Amina Hassan",
-                "role": "student",
             }
         }
     )
@@ -27,7 +26,6 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=1, max_length=255)
-    role: UserRole = UserRole.STUDENT
 
     @field_validator("email")
     @classmethod
