@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import User
-from ..schemas import RegisterRequest, UserRole
+from ..schemas import LoginRequest, RegisterRequest, UserRole
 
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
 
@@ -54,5 +54,48 @@ def register(
         "fullName": user.full_name,
         "role": user.role,
         "email_verified": user.email_verified,
+    }
+
+
+@router.post("/login")
+def login(payload: LoginRequest, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == payload.email))
+
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password",
+        )
+
+    try:
+        password_valid = bcrypt.checkpw(
+            payload.password.encode("utf-8"),
+            user.password_hash.encode("utf-8"),
+        )
+    except (ValueError, TypeError):
+        password_valid = False
+
+    if not password_valid:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password",
+        )
+
+    if not user.email_verified:
+        raise HTTPException(
+            status_code=403,
+            detail="Email address is not verified",
+        )
+
+    return {
+        "user": {
+            "id": str(user.id),
+            "email": user.email,
+            "full_name": user.full_name,
+            "fullName": user.full_name,
+            "role": user.role,
+            "email_verified": user.email_verified,
+        },
+        "authenticated": True,
     }
 

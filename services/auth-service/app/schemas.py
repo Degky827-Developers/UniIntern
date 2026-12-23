@@ -56,3 +56,35 @@ class RegisteredUserResponse(BaseModel):
     full_name: str
     role: str
     email_verified: bool
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "email": "student@example.com",
+                "password": "Secure123",
+            }
+        }
+    )
+
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        return str(value).strip().lower()
+
+
+class LoginUserResponse(BaseModel):
+    id: UUID
+    email: str
+    full_name: str
+    role: str
+    email_verified: bool
+
+
+class LoginResponse(BaseModel):
+    user: LoginUserResponse
+    authenticated: bool = True
