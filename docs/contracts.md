@@ -28,6 +28,45 @@ Privileged and internal roles: `company_supervisor`, `coordinator`, `faculty_app
 
 ---
 
+## Auth Service API
+
+The authentication service exposes its public and protected operations at `/api/v1/auth`.
+
+| Operation | Method | Path | Authentication |
+|---|---|---|---|
+| Register | `POST` | `/api/v1/auth/register` | Public |
+| Login | `POST` | `/api/v1/auth/login` | Public |
+| Refresh tokens | `POST` | `/api/v1/auth/refresh` | Refresh token |
+| Logout | `POST` | `/api/v1/auth/logout` | Bearer access token |
+| Current user | `GET` | `/api/v1/auth/me` | Bearer access token |
+| Admin user list | `GET` | `/api/v1/auth/admin/users` | `system_admin` Bearer access token |
+| Resend verification | `POST` | `/api/v1/auth/verify-email/resend` | Public; rate-limited |
+| Check verification | `GET` | `/api/v1/auth/verify-email` | Verification token |
+| Confirm verification | `POST` | `/api/v1/auth/verify-email` | Verification token |
+
+Login and refresh responses use snake_case fields:
+
+```json
+{
+  "access_token": "<JWT>",
+  "refresh_token": "<opaque-token>",
+  "token_type": "bearer",
+  "expires_in": 1800
+}
+```
+
+Send access JWTs to protected endpoints with:
+
+```http
+Authorization: Bearer <JWT>
+```
+
+Refresh tokens are opaque, stored as SHA-256 hashes, rotated after use, and revoked on logout.
+
+Full setup and testing details are in [`docs/auth-service.md`](auth-service.md).
+
+---
+
 ## 2. Standard Error Format
 
 All `HTTPException` and request validation errors return:
