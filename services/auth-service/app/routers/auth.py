@@ -1,4 +1,3 @@
-import bcrypt
 import hashlib
 import os
 import secrets
@@ -6,26 +5,37 @@ import smtplib
 import time
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
-from typing import Any
 
+import bcrypt
 import redis
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..api_docs import USER_EXAMPLE, error_response, json_response, validation_error
 from ..config import settings
 from ..database import get_db
 from ..models import EmailVerificationToken, User
 from ..schemas import (
+    TOKEN_EXAMPLE,
     LoginRequest,
+    LoginResponse,
+    RegisteredUserResponse,
     RegisterRequest,
     ResendVerificationRequest,
+    ResendVerificationResponse,
     UserRole,
+    VerificationResponse,
+    VerificationStatusResponse,
     VerificationTokenRequest,
 )
 
-router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
+router = APIRouter(
+    prefix="/api/v1/auth",
+    tags=["authentication"],
+    responses={500: error_response(500, "Internal server error")},
+)
 _memory_rate_limits: dict[str, float] = {}
 _redis_client: redis.Redis | None = None
 
@@ -104,10 +114,31 @@ def _send_verification_email(email: str, token: str) -> None:
         smtp.send_message(message)
 
 
-@router.post("/register", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    status_code=status.HTTP_201_CREATED,
+    summary="Register an account",
+    description=(
+        "**Public.** Send `email`, `password` and `full_name` as JSON. The optional "
+        "`role` query parameter defaults to `student`. Email addresses are lowercased "
+        "before checking for duplicates.\n\n"
+        "Creates an unverified account and attempts to send a confirmation link. "
+        "If the email does not arrive, request a replacement before logging in."
+    ),
+    responses={
+        201: json_response(
+            RegisteredUserResponse, "Account created. Verify the email next.", USER_EXAMPLE
+        ),
+        409: error_response(409, "An account with this email already exists"),
+        422: validation_error("body.full_name"),
+    },
+)
 def register(
     payload: RegisterRequest,
-    role: UserRole = Query(default=UserRole.STUDENT),
+    role: UserRole = Query(
+        default=UserRole.STUDENT,
+        description="Select a public account type. Omit this parameter for a student account.",
+    ),
     db: Session = Depends(get_db),
 ):
     email = payload.email
@@ -157,7 +188,35 @@ def register(
     }
 
 
-@router.post("/login")
+@router.post(
+    "/login",
+    summary="Log in with email and password",
+    description=(
+        "**Public.** Submit the registered email and password for an active account. "
+        "The email must be verified.\n\n"
+        "Success returns `authenticated` and the user profile. "
+        "This operation issues no access or refresh tokens."
+    ),
+    responses={
+        200: json_response(
+            LoginResponse,
+            "Credentials accepted for a verified account.",
+            {
+                "authenticated": True,
+                "user": {
+                    **USER_EXAMPLE,
+                    "full_name": USER_EXAMPLE["fullName"],
+                    "email_verified": True,
+                },
+            },
+        ),
+        401: error_response(
+            401, "Invalid email or password", "Invalid credentials or inactive account."
+        ),
+        403: error_response(403, "Email address is not verified"),
+        422: validation_error("body.password"),
+    },
+)
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == payload.email))
 
@@ -200,7 +259,31 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     }
 
 
-@router.post("/verify-email/resend")
+@router.post(
+    "/verify-email/resend",
+    summary="Request a new verification email",
+    description=(
+        "**Public.** Submit the registered email. For an unverified account, a new link "
+        "replaces all earlier links and expires after "
+        f"{settings.verification_expire_minutes} minutes.\n\n"
+        f"Requests are limited by email and IP address for {settings.verification_resend_seconds} "
+        "seconds. Unknown addresses, verified accounts and rate-limited requests receive "
+        "the same **200** response. This acknowledgement does not guarantee delivery."
+    ),
+    responses={
+        200: json_response(
+            ResendVerificationResponse,
+            "Request acknowledged without disclosing whether an account exists.",
+            {
+                "message": (
+                    "If the email is registered and needs verification, "
+                    "a confirmation email has been sent."
+                )
+            },
+        ),
+        422: validation_error("body.email"),
+    },
+)
 def resend_verification_email(
     payload: ResendVerificationRequest,
     request: Request,
@@ -225,8 +308,49 @@ def resend_verification_email(
     }
 
 
-@router.get("/verify-email")
-def verify_email_status(token: str = Query(..., min_length=1, max_length=512), db: Session = Depends(get_db)):
+@router.get(
+    "/verify-email",
+    summary="Check a verification link",
+    description=(
+        "**Public.** Pass the link's `token` as a query parameter. This check leaves the token "
+        "unused and the account unchanged. Links expire after "
+        f"{settings.verification_expire_minutes} minutes.\n\n"
+        "If `confirmation_required` is true, ask the user to confirm before submitting "
+        "the same token with **POST**. Invalid, expired, replaced or used links return "
+        "**200** with both flags set to false."
+    ),
+    responses={
+        200: {
+            "model": VerificationStatusResponse,
+            "description": "Link status. Choose an example to see each outcome.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "valid": {
+                            "summary": "Ready for confirmation",
+                            "value": {"valid": True, "confirmation_required": True},
+                        },
+                        "invalid": {
+                            "summary": "Invalid, expired, replaced or already used",
+                            "value": {"valid": False, "confirmation_required": False},
+                        },
+                    }
+                }
+            },
+        },
+        422: validation_error("query.token"),
+    },
+)
+def verify_email_status(
+    token: str = Query(
+        ...,
+        min_length=1,
+        max_length=512,
+        description="Copy only the token value from the verification link.",
+        openapi_examples={"link": {"summary": "Email link token", "value": TOKEN_EXAMPLE}},
+    ),
+    db: Session = Depends(get_db),
+):
     record = db.scalar(
         select(EmailVerificationToken).where(
             EmailVerificationToken.token_hash == _token_hash(token)
@@ -249,7 +373,29 @@ def verify_email_status(token: str = Query(..., min_length=1, max_length=512), d
     }
 
 
-@router.post("/verify-email")
+@router.post(
+    "/verify-email",
+    summary="Confirm an email address",
+    description=(
+        "**Public.** After the user confirms, send the latest link's `token` in a JSON body "
+        f"within {settings.verification_expire_minutes} minutes of issue. "
+        "Success verifies the email and consumes the single-use token. "
+        "The user can now log in."
+    ),
+    responses={
+        200: json_response(
+            VerificationResponse,
+            "Email verified.",
+            {"verified": True, "email": USER_EXAMPLE["email"]},
+        ),
+        400: error_response(
+            400,
+            "Invalid or expired verification token",
+            "The token is invalid, expired, replaced, already used or has no matching account.",
+        ),
+        422: validation_error("body.token"),
+    },
+)
 def verify_email(payload: VerificationTokenRequest, db: Session = Depends(get_db)):
     record = db.scalar(
         select(EmailVerificationToken).where(

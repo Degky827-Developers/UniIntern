@@ -1,19 +1,33 @@
 import logging
 import time
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
 from uniintern_common.errors import register_error_handlers
 
 from .config import settings
 from .routers import auth, health
+
 logger = logging.getLogger("uniintern.http")
 
-app = FastAPI(title=f"UniIntern {settings.service_name}", version="0.1.0")
+app = FastAPI(
+    title="UniIntern Authentication API",
+    version="0.1.0",
+    docs_url=None,
+)
+
+
+@app.get("/docs", include_in_schema=False)
+async def swagger_ui():
+    return FileResponse(Path(__file__).with_name("swagger.html"), media_type="text/html")
+
+
 @app.get("/", include_in_schema=False)
 async def root():
     return RedirectResponse(url="/docs")
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -22,6 +36,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 @app.middleware("http")
 async def log_requests(request: Request, call_next) -> Response:

@@ -1,8 +1,8 @@
 from enum import Enum
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
-
 
 
 class UserRole(str, Enum):
@@ -10,6 +10,16 @@ class UserRole(str, Enum):
     UNIVERSITY = "university"
     COMPANY = "company"
     ADMIN = "Admin"
+
+    @classmethod
+    def __get_pydantic_json_schema__(cls, core_schema, handler):
+        # Public registration choices only. Schema metadata does not enforce authorization.
+        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema["enum"] = [cls.STUDENT.value, cls.UNIVERSITY.value, cls.COMPANY.value]
+        return schema
+
+
+TOKEN_EXAMPLE = "replace-with-token-from-email"
 
 
 class RegisterRequest(BaseModel):
@@ -23,9 +33,16 @@ class RegisterRequest(BaseModel):
         }
     )
 
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
-    full_name: str = Field(min_length=1, max_length=255)
+    email: EmailStr = Field(description="Inbox that will receive the verification link.")
+    password: str = Field(
+        min_length=8,
+        max_length=128,
+        description="Include at least one lowercase letter, one uppercase letter and one digit.",
+        json_schema_extra={"format": "password", "writeOnly": True},
+    )
+    full_name: str = Field(
+        min_length=1, max_length=255, description="Full name. Cannot contain only whitespace."
+    )
 
     @field_validator("email")
     @classmethod
@@ -52,10 +69,10 @@ class RegisterRequest(BaseModel):
 
 class RegisteredUserResponse(BaseModel):
     id: UUID
-    email: str
-    full_name: str
-    role: str
-    email_verified: bool
+    email: EmailStr
+    display_name: str = Field(alias="fullName", description="Trimmed name supplied at registration.")
+    role: str = Field(description="Role assigned to this account.")
+    email_verified: bool = Field(description="Whether the email address has been confirmed.")
 
 
 class LoginRequest(BaseModel):
@@ -68,8 +85,13 @@ class LoginRequest(BaseModel):
         }
     )
 
-    email: EmailStr
-    password: str = Field(min_length=1, max_length=128)
+    email: EmailStr = Field(description="Email address used to register.")
+    password: str = Field(
+        min_length=1,
+        max_length=128,
+        description="Current account password.",
+        json_schema_extra={"format": "password", "writeOnly": True},
+    )
 
     @field_validator("email")
     @classmethod
@@ -77,17 +99,14 @@ class LoginRequest(BaseModel):
         return str(value).strip().lower()
 
 
-class LoginUserResponse(BaseModel):
-    id: UUID
-    email: str
-    full_name: str
-    role: str
-    email_verified: bool
+class LoginUserResponse(RegisteredUserResponse):
+    # Login returns both spellings of the same name.
+    full_name: str = Field(description="Same value as fullName.")
 
 
 class LoginResponse(BaseModel):
     user: LoginUserResponse
-    authenticated: bool = True
+    authenticated: Literal[True]
 
 
 class ResendVerificationRequest(BaseModel):
@@ -99,7 +118,7 @@ class ResendVerificationRequest(BaseModel):
         }
     )
 
-    email: EmailStr
+    email: EmailStr = Field(description="Address to send a replacement verification link to.")
 
     @field_validator("email")
     @classmethod
@@ -108,4 +127,40 @@ class ResendVerificationRequest(BaseModel):
 
 
 class VerificationTokenRequest(BaseModel):
-    token: str = Field(min_length=1, max_length=512)
+    model_config = ConfigDict(json_schema_extra={"example": {"token": TOKEN_EXAMPLE}})
+
+    token: str = Field(
+        min_length=1,
+        max_length=512,
+        description="Value of the token parameter from the latest verification link.",
+        json_schema_extra={"writeOnly": True},
+    )
+
+
+class ResendVerificationResponse(BaseModel):
+    message: str = Field(description="Generic acknowledgement regardless of account status.")
+
+
+class VerificationStatusResponse(BaseModel):
+    valid: bool = Field(description="True for an unused, unexpired token.")
+    confirmation_required: bool = Field(description="True when the user can confirm with POST.")
+
+
+class VerificationResponse(BaseModel):
+    verified: Literal[True]
+    email: EmailStr = Field(description="Newly verified address.")
+
+
+class ErrorDetail(BaseModel):
+    code: int = Field(description="HTTP status code.")
+    message: str = Field(description="Reason for the error or the first validation issue.")
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok", "error"]
+    service: str
+    database: Literal["ok", "unavailable"]
