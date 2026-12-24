@@ -1,8 +1,10 @@
 import uuid
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 import sqlalchemy as sa
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Date,
@@ -10,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     func,
@@ -179,3 +182,47 @@ class AcademicYear(Base):
     )
 
     university: Mapped["University"] = relationship(back_populates="academic_years")
+
+
+class StudentProfile(Base):
+    __tablename__ = "student_profiles"
+    __table_args__ = (
+        CheckConstraint(
+            "year IS NULL OR (year >= 1 AND year <= 10)",
+            name="ck_student_profiles_year_range",
+        ),
+        CheckConstraint(
+            "gpa IS NULL OR (gpa >= 0 AND gpa <= 4.0)",
+            name="ck_student_profiles_gpa_range",
+        ),
+        Index("ix_student_profiles_department_id", "department_id"),
+        Index("ix_student_profiles_is_active", "is_active"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    student_id: Mapped[uuid.UUID] = mapped_column(unique=True, index=True, nullable=False)
+    department_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="RESTRICT"), nullable=True
+    )
+    year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    gpa: Mapped[Decimal | None] = mapped_column(Numeric(4, 2), nullable=True)
+    is_academic_verified: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sa.false()
+    )
+    phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    skills: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    cv_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    bank_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    bank_account_holder: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    bank_account_number_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=sa.true()
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow
+    )
+
+    department: Mapped["Department | None"] = relationship()
