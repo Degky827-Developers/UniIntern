@@ -6,7 +6,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from uniintern_common.errors import register_error_handlers
 
 from .config import settings
-from .routers import health
+from .routers import (
+    academic_years,
+    announcements,
+    departments,
+    health,
+    programs,
+    students,
+    universities,
+)
 
 logger = logging.getLogger("uniintern.http")
 
@@ -38,3 +46,9 @@ async def log_requests(request: Request, call_next) -> Response:
 
 register_error_handlers(app)
 app.include_router(health.router)
+app.include_router(universities.router)
+app.include_router(departments.router)
+app.include_router(programs.router)
+app.include_router(academic_years.router)
+app.include_router(students.router)
+app.include_router(announcements.router)
