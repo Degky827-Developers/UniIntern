@@ -9,7 +9,9 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
+    Text,
     func,
     text,
 )
@@ -43,6 +45,9 @@ class University(Base):
     )
 
     departments: Mapped[list["Department"]] = relationship(
+        back_populates="university", passive_deletes="all"
+    )
+    programs: Mapped[list["Program"]] = relationship(
         back_populates="university", passive_deletes="all"
     )
     academic_years: Mapped[list["AcademicYear"]] = relationship(
@@ -88,23 +93,36 @@ class Department(Base):
 class Program(Base):
     __tablename__ = "programs"
     __table_args__ = (
+        CheckConstraint("end_date > start_date", name="ck_programs_date_order"),
+        CheckConstraint("duration_weeks > 0", name="ck_programs_duration_positive"),
         Index(
-            "uq_programs_department_code_lower",
-            "department_id",
+            "uq_programs_university_code_lower",
+            "university_id",
             func.lower(sa.column("code")),
             unique=True,
         ),
+        Index("ix_programs_university_id", "university_id"),
         Index("ix_programs_department_id", "department_id"),
+        Index("ix_programs_academic_year_id", "academic_year_id"),
         Index("ix_programs_is_active", "is_active"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    department_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("departments.id", ondelete="RESTRICT"), nullable=False
+    university_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("universities.id", ondelete="RESTRICT"), nullable=False
+    )
+    department_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="RESTRICT"), nullable=True
+    )
+    academic_year_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("academic_years.id", ondelete="RESTRICT"), nullable=True
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     code: Mapped[str] = mapped_column(String(50), nullable=False)
-    degree_level: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    duration_weeks: Mapped[int] = mapped_column(Integer, nullable=False)
+    rules: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=sa.true()
     )
@@ -115,7 +133,8 @@ class Program(Base):
         DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow
     )
 
-    department: Mapped["Department"] = relationship(back_populates="programs")
+    university: Mapped["University"] = relationship(back_populates="programs")
+    department: Mapped["Department | None"] = relationship(back_populates="programs")
 
 
 class AcademicYear(Base):

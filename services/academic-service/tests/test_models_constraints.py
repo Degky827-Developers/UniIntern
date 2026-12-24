@@ -77,11 +77,28 @@ def test_case_insensitive_code_uniqueness_within_parent(pg_session_factory):
             db.commit()
         db.rollback()
 
-        p1 = Program(department_id=d1.id, name="BSc CS", code="BSC-CS")
+        p1 = Program(
+            university_id=u1.id,
+            department_id=d1.id,
+            name="Summer Internship",
+            code="SUM-2026",
+            start_date=date(2026, 6, 1),
+            end_date=date(2026, 8, 31),
+            duration_weeks=12,
+            rules="Weekly reports required.",
+        )
         db.add(p1)
         db.commit()
 
-        p_dup = Program(department_id=d1.id, name="BSc CS Lower", code="bsc-cs")
+        p_dup = Program(
+            university_id=u1.id,
+            department_id=d1.id,
+            name="Summer Internship Lower",
+            code="sum-2026",
+            start_date=date(2026, 6, 1),
+            end_date=date(2026, 8, 31),
+            duration_weeks=12,
+        )
         db.add(p_dup)
         with pytest.raises(IntegrityError):
             db.commit()

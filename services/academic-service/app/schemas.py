@@ -88,29 +88,45 @@ class DepartmentOut(BaseModel):
 
 
 class ProgramCreate(BaseModel):
-    department_id: uuid.UUID
+    university_id: uuid.UUID
+    department_id: uuid.UUID | None = None
+    academic_year_id: uuid.UUID | None = None
     name: str = Field(min_length=2, max_length=255)
     code: str = Field(min_length=2, max_length=50)
-    degree_level: str | None = Field(default=None, max_length=50)
+    start_date: date
+    end_date: date
+    duration_weeks: int = Field(gt=0, le=104)
+    rules: str | None = Field(default=None, max_length=5000)
 
     @field_validator("name", "code")
     @classmethod
     def validate_non_blank(cls, value: str) -> str:
         return _strip_required(value)
 
-    @field_validator("degree_level")
+    @field_validator("rules")
     @classmethod
-    def validate_degree_level(cls, value: str | None) -> str | None:
+    def validate_rules(cls, value: str | None) -> str | None:
         if value is None:
             return None
         stripped = value.strip()
         return stripped or None
 
+    @model_validator(mode="after")
+    def validate_dates(self) -> "ProgramCreate":
+        if self.end_date <= self.start_date:
+            raise ValueError("end_date must be after start_date")
+        return self
+
 
 class ProgramUpdate(BaseModel):
+    department_id: uuid.UUID | None = None
+    academic_year_id: uuid.UUID | None = None
     name: str | None = Field(default=None, min_length=2, max_length=255)
     code: str | None = Field(default=None, min_length=2, max_length=50)
-    degree_level: str | None = Field(default=None, max_length=50)
+    start_date: date | None = None
+    end_date: date | None = None
+    duration_weeks: int | None = Field(default=None, gt=0, le=104)
+    rules: str | None = Field(default=None, max_length=5000)
     is_active: bool | None = None
 
     @field_validator("name", "code")
@@ -118,23 +134,38 @@ class ProgramUpdate(BaseModel):
     def validate_non_blank(cls, value: str | None) -> str | None:
         return _strip_required(value) if value is not None else None
 
-    @field_validator("degree_level")
+    @field_validator("rules")
     @classmethod
-    def validate_degree_level(cls, value: str | None) -> str | None:
+    def validate_rules(cls, value: str | None) -> str | None:
         if value is None:
             return None
         stripped = value.strip()
         return stripped or None
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> "ProgramUpdate":
+        if (
+            self.start_date is not None
+            and self.end_date is not None
+            and self.end_date <= self.start_date
+        ):
+            raise ValueError("end_date must be after start_date")
+        return self
 
 
 class ProgramOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    department_id: uuid.UUID
+    university_id: uuid.UUID
+    department_id: uuid.UUID | None
+    academic_year_id: uuid.UUID | None
     name: str
     code: str
-    degree_level: str | None
+    start_date: date
+    end_date: date
+    duration_weeks: int
+    rules: str | None
     is_active: bool
     created_at: datetime
     updated_at: datetime
