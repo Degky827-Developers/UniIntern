@@ -226,3 +226,49 @@ class StudentProfile(Base):
     )
 
     department: Mapped["Department | None"] = relationship()
+
+
+class Announcement(Base):
+    __tablename__ = "announcements"
+    __table_args__ = (
+        Index("ix_announcements_university_id", "university_id"),
+        Index("ix_announcements_department_id", "department_id"),
+        Index("ix_announcements_program_id", "program_id"),
+        Index("ix_announcements_is_published", "is_published"),
+        Index("ix_announcements_is_active", "is_active"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    university_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("universities.id", ondelete="RESTRICT"), nullable=False
+    )
+    department_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="RESTRICT"), nullable=True
+    )
+    program_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("programs.id", ondelete="RESTRICT"), nullable=True
+    )
+    academic_year_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("academic_years.id", ondelete="RESTRICT"), nullable=True
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    published_by: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    is_published: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=sa.true()
+    )
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=sa.true()
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow
+    )

@@ -294,3 +294,54 @@ class StudentProfileOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+
+class AnnouncementCreate(BaseModel):
+    university_id: uuid.UUID
+    department_id: uuid.UUID | None = None
+    program_id: uuid.UUID | None = None
+    academic_year_id: uuid.UUID | None = None
+    title: str = Field(min_length=3, max_length=255)
+    content: str = Field(min_length=3, max_length=10000)
+    is_published: bool = True
+    expires_at: datetime | None = None
+
+    @field_validator("title", "content")
+    @classmethod
+    def validate_non_blank(cls, value: str) -> str:
+        return _strip_required(value)
+
+
+class AnnouncementUpdate(BaseModel):
+    department_id: uuid.UUID | None = None
+    program_id: uuid.UUID | None = None
+    academic_year_id: uuid.UUID | None = None
+    title: str | None = Field(default=None, min_length=3, max_length=255)
+    content: str | None = Field(default=None, min_length=3, max_length=10000)
+    is_published: bool | None = None
+    expires_at: datetime | None = None
+    is_active: bool | None = None
+
+    @field_validator("title", "content")
+    @classmethod
+    def validate_non_blank(cls, value: str | None) -> str | None:
+        return _strip_required(value) if value is not None else None
+
+
+class AnnouncementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    university_id: uuid.UUID
+    department_id: uuid.UUID | None
+    program_id: uuid.UUID | None
+    academic_year_id: uuid.UUID | None
+    title: str
+    content: str
+    published_by: uuid.UUID
+    is_published: bool
+    published_at: datetime | None
+    expires_at: datetime | None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
