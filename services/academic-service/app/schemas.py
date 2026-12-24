@@ -228,3 +228,69 @@ class AcademicYearOut(BaseModel):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+
+
+class BankDetailsUpdate(BaseModel):
+    bank_name: str = Field(min_length=2, max_length=150)
+    account_holder: str = Field(min_length=2, max_length=255)
+    account_number: str = Field(min_length=4, max_length=34)
+
+    @field_validator("bank_name", "account_holder", "account_number")
+    @classmethod
+    def validate_non_blank(cls, value: str) -> str:
+        return _strip_required(value)
+
+
+class BankDetailsOut(BaseModel):
+    bank_name: str | None = None
+    account_holder: str | None = None
+    masked_account_number: str | None = None
+
+
+class StudentProfileUpdate(BaseModel):
+    department_id: uuid.UUID | None = None
+    year: int | None = Field(default=None, ge=1, le=10)
+    gpa: float | None = None
+    is_academic_verified: bool | None = None
+    phone: str | None = Field(default=None, max_length=32)
+    skills: list[str] | None = None
+    cv_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("phone", "cv_url")
+    @classmethod
+    def validate_optional_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+    @field_validator("skills")
+    @classmethod
+    def validate_skills(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return [item.strip() for item in value if item.strip()]
+
+
+class StudentAcademicRecordUpdate(BaseModel):
+    department_id: uuid.UUID | None = None
+    year: int | None = Field(default=None, ge=1, le=10)
+    gpa: float | None = Field(default=None, ge=0.0, le=4.0)
+    is_academic_verified: bool | None = None
+
+
+class StudentProfileOut(BaseModel):
+    id: uuid.UUID
+    student_id: uuid.UUID
+    department_id: uuid.UUID | None
+    year: int | None
+    gpa: float | None
+    is_academic_verified: bool
+    phone: str | None
+    skills: list[str]
+    cv_url: str | None
+    bank_details: BankDetailsOut
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+

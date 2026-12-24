@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from uniintern_common.errors import register_error_handlers
 
 from .config import settings
-from .routers import academic_years, departments, health, programs, universities
+from .routers import academic_years, departments, health, programs, students, universities
 
 logger = logging.getLogger("uniintern.http")
 
@@ -42,3 +42,4 @@ app.include_router(universities.router)
 app.include_router(departments.router)
 app.include_router(programs.router)
 app.include_router(academic_years.router)
+app.include_router(students.router)
